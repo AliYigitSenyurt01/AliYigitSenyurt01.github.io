@@ -4,17 +4,240 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Masked Paws</title>
+    <meta name="description" content="Masked Paws: a puzzle game about a gang of cat burglars and the paintings they steal." />
+    <link rel="icon" href="assets/icon.webp" />
     <style>
-      body { max-width: 640px; margin: 0 auto; padding: 48px 18px; font: 17px/1.55 system-ui, sans-serif; color: #2a1434; background: #fbf6ee; text-align: center; }
-      h1 { font-size: 30px; margin: 0 0 8px; }
-      p { margin: 0 0 14px; }
-      a { color: #7b2fb0; }
+      :root {
+        --gold-1: #fff3b0;
+        --gold-2: #f6c64a;
+        --gold-3: #b9781c;
+        --ink: #fbefff;
+        --soft: #e3cdea;
+        --plum: #2a0e3a;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--ink);
+        background: #1d0829 url(assets/bg.webp) center top / cover fixed;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% 0%, rgba(255, 196, 92, 0.18), transparent 55%),
+          linear-gradient(180deg, rgba(29, 8, 41, 0.35), rgba(20, 5, 29, 0.88) 70%);
+        pointer-events: none;
+        z-index: -1;
+      }
+      a { color: var(--gold-2); }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+      /* language switch */
+      .lang { position: absolute; top: 16px; right: 18px; display: flex; gap: 6px; }
+      .lang button {
+        font: 600 13px system-ui, sans-serif; color: var(--soft); background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(246, 198, 74, 0.35); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+      }
+      .lang button.on { color: var(--plum); background: linear-gradient(var(--gold-1), var(--gold-2)); border-color: transparent; }
+      html[lang="tr"] [data-en], html[lang="en"] [data-tr] { display: none !important; }
+
+      /* hero */
+      .hero { position: relative; padding: 64px 0 24px; overflow: hidden; }
+      .hero .wrap { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 40px; align-items: center; }
+      h1 {
+        margin: 0 0 6px;
+        font: 900 clamp(46px, 7vw, 82px)/1 Georgia, "Times New Roman", serif;
+        letter-spacing: 0.5px;
+        background: linear-gradient(180deg, var(--gold-1) 10%, var(--gold-2) 52%, var(--gold-3) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 3px 0 #5b2a08) drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
+      }
+      .tag { font-size: clamp(19px, 2.3vw, 23px); color: var(--soft); margin: 14px 0 26px; max-width: 30ch; }
+      .badge {
+        display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 14px;
+        background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(246, 198, 74, 0.5);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); font-weight: 600;
+      }
+      .badge svg { width: 24px; height: 24px; }
+      .badge small { display: block; font-weight: 500; font-size: 12px; color: var(--soft); letter-spacing: 0.4px; text-transform: uppercase; }
+      .portrait {
+        position: relative; justify-self: center; width: min(420px, 100%); aspect-ratio: 1; border-radius: 28px; padding: 10px;
+        background: linear-gradient(145deg, var(--gold-1), var(--gold-2) 35%, var(--gold-3) 70%, var(--gold-2));
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 80px rgba(246, 198, 74, 0.25);
+        transform: rotate(2deg);
+      }
+      .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 20px; }
+      .portrait::after {
+        content: ""; position: absolute; inset: 10px; border-radius: 20px; pointer-events: none;
+        box-shadow: inset 0 0 0 2px rgba(91, 42, 8, 0.6), inset 0 0 40px rgba(0, 0, 0, 0.35);
+      }
+
+      /* the running cat */
+      .runway { position: relative; height: 120px; margin-top: 4px; overflow: hidden; }
+      .runner {
+        position: absolute; bottom: 0; left: -200px; width: 190px; height: 180px; transform-origin: bottom left;
+        background: url(assets/cat_run.webp) 0 0 / 1140px 180px no-repeat;
+        animation: frames 0.6s steps(6) infinite, across 9s linear infinite;
+        scale: 0.62;
+      }
+      @keyframes frames { to { background-position: -1140px 0; } }
+      @keyframes across { to { left: 100%; } }
+      .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(246, 198, 74, 0.55), transparent); }
+
+      /* sections */
+      section { padding: 40px 0 48px; }
+      h2 {
+        text-align: center; margin: 0 0 34px; font: 800 clamp(28px, 4vw, 38px)/1.15 Georgia, serif; color: var(--gold-2);
+        text-shadow: 0 2px 0 #5b2a08, 0 8px 20px rgba(0, 0, 0, 0.5);
+      }
+      .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+      .card {
+        text-align: center; padding: 22px 16px 20px; border-radius: 20px;
+        background: linear-gradient(180deg, rgba(88, 34, 116, 0.75), rgba(43, 13, 60, 0.85));
+        border: 1px solid rgba(246, 198, 74, 0.35); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+      }
+      .card img { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
+      .card h3 { margin: 10px 0 6px; font-size: 18px; color: var(--gold-1); }
+      .card p { margin: 0; color: var(--soft); font-size: 15px; }
+
+      .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+      .gallery figure { margin: 0; }
+      .gallery .fr {
+        aspect-ratio: 1; padding: 9px; border-radius: 6px;
+        background: linear-gradient(145deg, var(--gold-1), var(--gold-2) 40%, var(--gold-3) 75%, var(--gold-2));
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+      }
+      .gallery img { display: block; width: 100%; height: 100%; image-rendering: pixelated; border-radius: 2px; box-shadow: inset 0 0 0 2px #5b2a08; background: #fff; }
+      .gallery figure:nth-child(odd) { transform: rotate(-2deg); }
+      .gallery figure:nth-child(even) { transform: rotate(2deg) translateY(10px); }
+
+      .gang { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; }
+      .gang img { width: 100%; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.5)); }
+      .gang p { color: var(--soft); font-size: 18px; }
+      .gang h2.left { text-align: left; }
+
+      footer { padding: 40px 0 48px; text-align: center; color: var(--soft); font-size: 15px; border-top: 1px solid rgba(246, 198, 74, 0.2); }
+      footer a { margin: 0 8px; }
+      footer .small { margin-top: 10px; font-size: 13px; opacity: 0.75; }
+
+      @media (max-width: 820px) {
+        .hero { padding-top: 64px; }
+        .hero .wrap, .gang { grid-template-columns: 1fr; text-align: center; }
+        .tag { margin-left: auto; margin-right: auto; }
+        .portrait { width: min(320px, 86%); }
+        .cards { grid-template-columns: repeat(2, 1fr); }
+        .gallery { grid-template-columns: repeat(3, 1fr); }
+        .gang img { max-width: 420px; margin: 0 auto; }
+        .gang h2.left { text-align: center; }
+      }
+      @media (prefers-reduced-motion: reduce) { .runner { animation: none; left: 10%; } }
     </style>
   </head>
   <body>
-    <h1>Masked Paws</h1>
-    <p>A puzzle game about a gang of cat burglars and the paintings they steal.</p>
-    <p lang="tr">Kedi hırsız çetesinin tabloları çaldığı bir bulmaca oyunu.</p>
-    <p><a href="gizlilik.html">Gizlilik Politikası / Privacy Policy</a></p>
+    <div class="lang">
+      <button type="button" data-set="tr">TR</button>
+      <button type="button" data-set="en">EN</button>
+    </div>
+
+    <header class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Masked Paws</h1>
+          <p class="tag" data-en>A gang of cat burglars, a museum full of paintings, and one tricky puzzle at a time.</p>
+          <p class="tag" data-tr>Kedi hırsız çetesi, tablolarla dolu bir müze ve her seferinde bir zekâ bulmacası.</p>
+          <div class="badge">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34d399" d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.7-.6-1.2V3.5c0-.5.2-1 .6-1.2Z"/><path fill="#60a5fa" d="m16.6 8.8-3.2 3.2-9.8-9.7c.3-.1.7-.1 1.1.1l11.9 6.4Z"/><path fill="#f87171" d="m16.6 15.2-11.9 6.4c-.4.2-.8.2-1.1.1l9.8-9.7 3.2 3.2Z"/><path fill="#fbbf24" d="m20.4 13.3-3.8 1.9-3.2-3.2 3.2-3.2 3.8 2c1 .6 1 2 0 2.5Z"/></svg>
+            <span><small data-en>Coming soon</small><small data-tr>Yakında</small>Google Play</span>
+          </div>
+        </div>
+        <div class="portrait"><img src="assets/hero.webp" alt="A masked orange cat burglar carrying a stolen painting" /></div>
+      </div>
+      <div class="wrap runway" aria-hidden="true"><div class="runner"></div><div class="floor"></div></div>
+    </header>
+
+    <section>
+      <div class="wrap">
+        <h2 data-en>Plan the heist</h2>
+        <h2 data-tr>Soygunu planla</h2>
+        <div class="cards">
+          <div class="card">
+            <img src="assets/collection.webp" alt="" />
+            <h3 data-en>100 paintings</h3><h3 data-tr>100 tablo</h3>
+            <p data-en>Send the right gang to the right color and steal the painting tile by tile.</p>
+            <p data-tr>Doğru çeteyi doğru renge gönder, tabloyu parça parça çal.</p>
+          </div>
+          <div class="card">
+            <img src="assets/booster_pick.webp" alt="" />
+            <h3 data-en>Think ahead</h3><h3 data-tr>Önünü düşün</h3>
+            <p data-en>Only so many doors: pick your gangs well or the museum wakes up.</p>
+            <p data-tr>Kapı sayısı sınırlı: çeteleri iyi seç, yoksa müze uyanır.</p>
+          </div>
+          <div class="card">
+            <img src="assets/booster_bomb.webp" alt="" />
+            <h3 data-en>Boosters</h3><h3 data-tr>Güçlendiriciler</h3>
+            <p data-en>Golden Finger, Color Bomb, an extra cat door and the guard dog's bone.</p>
+            <p data-tr>Altın Parmak, Renk Bombası, ekstra kedi kapısı ve bekçi köpeğin kemiği.</p>
+          </div>
+          <div class="card">
+            <img src="assets/booster_speed.webp" alt="" />
+            <h3 data-en>New twists</h3><h3 data-tr>Yeni sürprizler</h3>
+            <p data-en>Hidden gangs, handcuffs, covered tiles, locks and keys as you go.</p>
+            <p data-tr>İlerledikçe gizli çeteler, kelepçeler, örtülü parçalar, kilit ve anahtarlar.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2 data-en>From the collection</h2>
+        <h2 data-tr>Koleksiyondan</h2>
+        <div class="gallery">
+          <figure><div class="fr"><img src="assets/b004_donut.webp" alt="Donut" /></div></figure>
+          <figure><div class="fr"><img src="assets/b013_aycicegi.webp" alt="Sunflower" /></div></figure>
+          <figure><div class="fr"><img src="assets/b021_civciv.webp" alt="Chick" /></div></figure>
+          <figure><div class="fr"><img src="assets/b015_kelebek.webp" alt="Butterfly" /></div></figure>
+          <figure><div class="fr"><img src="assets/b011_lale.webp" alt="Tulip" /></div></figure>
+          <figure><div class="fr"><img src="assets/b030_ciftlik_sabahi.webp" alt="Farm morning" /></div></figure>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap gang">
+        <img src="assets/gang.webp" alt="Five masked cats carrying a rolled-up painting" />
+        <div>
+          <h2 data-en class="left">Five cats, one painting</h2>
+          <h2 data-tr class="left">Beş kedi, tek tablo</h2>
+          <p data-en>Short levels to play anywhere, no timer, no rush. Collect every painting and fill your gallery.</p>
+          <p data-tr>Her yerde oynanacak kısa bölümler; süre yok, acele yok. Her tabloyu topla, galerini doldur.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <a href="gizlilik.html" data-en>Privacy Policy</a><a href="gizlilik.html" data-tr>Gizlilik Politikası</a>
+        ·
+        <a href="mailto:maskedpaws2026@gmail.com">maskedpaws2026@gmail.com</a>
+      </div>
+      <div class="small">© 2026 Masked Paws</div>
+    </footer>
+
+    <script>
+      const pick = (l) => {
+        document.documentElement.lang = l;
+        document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.set === l));
+        try { localStorage.setItem('lang', l); } catch {}
+      };
+      let saved = null;
+      try { saved = localStorage.getItem('lang'); } catch {}
+      pick(saved || ((navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en'));
+      document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => pick(b.dataset.set)));
+    </script>
   </body>
 </html>
